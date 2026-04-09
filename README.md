@@ -28,8 +28,9 @@
 - [🎯 À propos](#-à-propos)
 - [✨ Fonctionnalités](#-fonctionnalités)
 - [📁 Structure du projet](#-structure-du-projet)
+- [⚙️ Variables d'environnement](#️-variables-denvironnement)
 - [🚀 Déploiement rapide](#-déploiement-rapide)
-- [🔧 Configuration](#-configuration)
+- [🔧 Configuration technique](#-configuration-technique)
 - [🔌 Connexion client](#-connexion-client)
 - [⚠️ Limitations](#️-limitations)
 - [🔒 Sécurité](#-sécurité)
@@ -46,14 +47,17 @@ Ce projet permet de **déployer un tunnel SSH via WebSocket** sur Google Cloud R
 ✅ Bénéficier de l'infrastructure **serverless** de GCP  
 ✅ Auto-scaling selon la charge  
 
+### 🔧 Comment ça fonctionne ?
+
+
 <br/>
 
 ## ✨ Fonctionnalités
 
 | Catégorie | Fonctionnalités | Statut |
 |-----------|-----------------|--------|
-| 🚀 **Performance** | Compression automatique, connexions persistantes | ✅ |
-| 🔒 **Sécurité** | TLS 1.3, authentification par token, chiffrement SSH | ✅ |
+| 🚀 **Performance** | BadVPN UDPGW, connexions persistantes | ✅ |
+| 🔒 **Sécurité** | Stunnel (TLS), Dropbear SSH | ✅ |
 | 🌍 **Compatibilité** | Windows, Linux, macOS, Android, iOS | ✅ |
 | 📊 **Monitoring** | Logs temps réel, métriques Cloud Run | ✅ |
 | ⚡ **Scalabilité** | Auto-scaling 0→1000 connexions | ✅ |
@@ -65,30 +69,35 @@ Ce projet permet de **déployer un tunnel SSH via WebSocket** sur Google Cloud R
 
 <pre>
 📦 <strong>ssh-world-solution</strong>
- ┣ 📂 <strong>badvpn-src/</strong>              # Tunnel UDP/TCP BadVPN
- ┃ ┣ 📜 badvpn-tun2socks
- ┃ ┣ 📜 udpgw
- ┃ ┗ 📜 ...
- ┣ 🐳 <strong>Dockerfile</strong>               # Configuration du conteneur
- ┣ 🟢 <strong>proxy3.js</strong>                # Serveur proxy WebSocket
- ┣ ⚙️ <strong>run.sh</strong>                   # Script de démarrage
- ┣ 🔒 <strong>stunnel.conf</strong>             # Configuration TLS/SSL
+ ┣ 📂 <strong>badvpn-src/</strong>              # Sources BadVPN (compilées dans Docker)
+ ┃ ┣ 📜 CMakeLists.txt
+ ┃ ┗ 📂 ... (UDPGW, Tun2Socks)
+ ┣ 🐳 <strong>Dockerfile</strong>               # Configuration Alpine + compilation
+ ┣ 🟢 <strong>proxy3.js</strong>                # Proxy WebSocket (bridge HTTP→SSH)
+ ┣ ⚙️ <strong>run.sh</strong>                   # Script de démarrage (tmux + services)
+ ┣ 🔒 <strong>stunnel.conf</strong>             # Configuration TLS/SSL (port 443→80)
  ┣ 📖 <strong>README.md</strong>                # Documentation
  ┗ 📄 <strong>LICENSE</strong>                  # MIT License
 </pre>
 
 <br/>
 
-## 🚀 Déploiement rapide
+## ⚙️ Variables d'environnement
 
-### 📦 Prérequis
+| Variable | Description | Valeur par défaut | Obligatoire |
+|----------|-------------|-------------------|-------------|
+| **`DHOST`** | **Adresse du serveur SSH cible** | 127.0.0.1 | ✅ **OUI** |
+| **`DPORT`** | **Port SSH du serveur cible** | 40000 | ✅ **OUI** |
+| `PORT` | Port d'écoute du proxy WebSocket | 8080 | ❌ |
+| `PACKSKIP` | Nombre de paquets à ignorer au début | 1 | ❌ |
+
+### 📝 Exemple de configuration
 
 ```bash
-# 1. Installer Google Cloud SDK
-curl https://sdk.cloud.google.com | bash
+# Pour se connecter à un serveur SSH externe
+export DHOST=mon-serveur.com
+export DPORT=22
 
-# 2. Vérifier l'installation
-gcloud --version
-
-# 3. Docker (optionnel)
-docker --version
+# Ou pour un serveur local
+export DHOST=127.0.0.1
+export DPORT=22
